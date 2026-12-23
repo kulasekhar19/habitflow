@@ -42,8 +42,7 @@ export function WelcomeScreen() {
         <div className="w-full max-w-md">
           <div className="mb-8 flex flex-col items-center text-center">
             <Logo className="[&>span:last-child]:inline" />
-            <h1 className="mt-6 text-2xl font-semibold tracking-tight text-slate-900">Welcome to HabitFlow</h1>
-            <p className="mt-1.5 text-sm text-slate-500">Is this your first time here?</p>
+            <h1 className="mt-6 text-2xl font-semibold tracking-tight text-slate-900">Welcome to HabitFlow — Jenkins Release 2</h1>            <p className="mt-1.5 text-sm text-slate-500">Is this your first time here?</p>
           </div>
           <div className="space-y-3">
             <ChoiceCard

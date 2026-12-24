@@ -1,0 +1,59 @@
+name: CI/CD
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  APP_PORT: '5173'
+  DOCKERHUB_USER: 'kulasekhar123'
+  IMAGE: 'kulasekhar123/myapp:${{ github.run_number }}'
+  EC2_HOST: '54.79.107.77'
+
+jobs:
+  build-test-push:
+    runs-on: ubuntu-latest
+    steps:
+      # Download the project code from GitHub.
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      # Build the Docker image with a unique run number.
+      - name: Build the image
+        run: docker build -t "$IMAGE" .
+
+      # Start a test container and check whether the app responds.
+      - name: Test the image
+        run: |
+          docker run -d --name test -p 8000:"$APP_PORT" "$IMAGE"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            curl -sf http://localhost:8000 > /dev/null && exit 0
+            sleep 3
+          done
+          docker logs test
+          exit 1
+
+      # Log in securely and upload the tested image.
+      - name: Push to Docker Hub
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+          docker push "$IMAGE"
+
+  deploy:
+    needs: build-test-push
+    runs-on: ubuntu-latest
+    steps:
+      # Connect to EC2 and replace the old container with the new image.
+      - name: Deploy to EC2
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          printf '%s\n' "$SSH_KEY" > key
+          chmod 600 key
+          SSH="ssh -i key -o StrictHostKeyChecking=no ubuntu@$EC2_HOST"
+          $SSH "sudo docker pull $IMAGE"
+          $SSH "sudo docker rm -f myapp-gha || true"
+          $SSH "sudo docker run -d --name myapp-gha -p 8099:$APP_PORT $IMAGE"
+          rm -f key

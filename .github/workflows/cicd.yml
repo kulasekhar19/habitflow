@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 env:
-  APP_PORT: '5173'
+  APP_PORT: '1234'
   DOCKERHUB_USER: 'kulasekhar123'
   IMAGE: 'kulasekhar123/myapp:${{ github.run_number }}'
   EC2_HOST: '54.79.107.77'
